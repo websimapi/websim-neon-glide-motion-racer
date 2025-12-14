@@ -1,5 +1,4 @@
 import { Pose } from '@mediapipe/pose';
-import { Camera } from '@mediapipe/camera_utils';
 
 export class InputSystem {
     constructor() {
@@ -57,17 +56,24 @@ export class InputSystem {
 
         this.pose.onResults(this.onPoseResults.bind(this));
 
-        const camera = new Camera(this.videoElement, {
-            onFrame: async () => {
-                await this.pose.send({image: this.videoElement});
-            },
-            width: 640,
-            height: 480
-        });
-
         try {
-            await camera.start();
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480, facingMode: 'user' } 
+            });
+
+            this.videoElement.srcObject = stream;
+            
+            await new Promise((resolve) => {
+                this.videoElement.onloadedmetadata = () => {
+                    this.videoElement.play();
+                    resolve();
+                };
+            });
+
             this.mode = 'webcam';
+            this.isActive = true;
+            this.processVideoLoop();
+            
             document.getElementById('loading').style.display = 'none';
             document.getElementById('cam-preview').style.display = 'block';
         } catch (e) {
@@ -76,6 +82,20 @@ export class InputSystem {
             setTimeout(() => { document.getElementById('loading').style.display = 'none'; }, 2000);
             this.mode = 'keyboard';
         }
+    }
+
+    async processVideoLoop() {
+        if (!this.isActive || this.mode !== 'webcam') return;
+
+        if (this.videoElement.readyState >= 2) { // HAVE_CURRENT_DATA
+            try {
+                await this.pose.send({image: this.videoElement});
+            } catch(e) {
+                console.error("Pose send error", e);
+            }
+        }
+        
+        requestAnimationFrame(this.processVideoLoop.bind(this));
     }
 
     onPoseResults(results) {
