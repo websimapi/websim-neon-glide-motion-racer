@@ -1,4 +1,5 @@
-import { Pose } from '@mediapipe/pose';
+import mpPose from '@mediapipe/pose';
+const Pose = mpPose.Pose;
 
 export class InputSystem {
     constructor() {
@@ -43,7 +44,7 @@ export class InputSystem {
         document.getElementById('loading').style.display = 'block';
         
         this.pose = new Pose({locateFile: (file) => {
-            return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+            return `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`;
         }});
 
         this.pose.setOptions({
